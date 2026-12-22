@@ -65,7 +65,7 @@ class BriefingBuilder:
                 top = "; ".join(f"#{a['id']} {a['description'][:60]} ({a['owner'] or 'no owner'})" for a in actions[:4])
                 lines.append(f"- Open action items: {len(actions)} ({len(overdue)} overdue): {top}")
             updates = await self.memory.standups(team.today())
-            active = [m.name for m in team.members if m.capacity > 0]
+            active = [m.name for m in team.members if m.delivers]
             if active:
                 posted = {u["person"].lower() for u in updates}
                 missing = [n for n in active if n.lower() not in posted]

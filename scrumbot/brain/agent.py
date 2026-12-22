@@ -173,13 +173,23 @@ class ScrumAgent:
         messages = result.get("messages", [])
         return message_text(messages[-1]).strip() if messages else ""
 
-    async def _unknown_refs(self, reply: str) -> List[str]:
+    async def _unknown_refs(self, reply: str, asked: str = "") -> List[str]:
+        """Item keys in ``reply`` that are not on the board.
+
+        Keys the user named themselves are exempt: answering "SB-999 doesn't
+        exist" to a question about SB-999 is grounded, not invented.
+        """
         if self._known_keys is None or not reply:
             return []
         try:
-            return unknown_references(reply, list(await self._known_keys()))
+            known = list(await self._known_keys())
         except Exception:  # noqa: BLE001 - grounding is best-effort when the board is down
             return []
+        found = unknown_references(reply, known)
+        if found and asked:
+            named = set(unknown_references(asked, known))
+            found = [ref for ref in found if ref not in named]
+        return found
 
     async def ask(self, text: str, ctx: Optional[ConversationContext] = None) -> str:
         """Run one conversational turn and return the reply text."""
@@ -205,7 +215,7 @@ class ScrumAgent:
                 config = {"configurable": {"thread_id": key}, "recursion_limit": self._recursion_limit}
                 try:
                     reply = await self._run(content, briefing, config)
-                    unknown = await self._unknown_refs(reply)
+                    unknown = await self._unknown_refs(reply, text)
                     if unknown:
                         logger.info("Grounding: reply cited unknown items %s; asking for a fix.", unknown)
                         reply = await self._run(
@@ -216,7 +226,7 @@ class ScrumAgent:
                             briefing,
                             config,
                         )
-                        still = await self._unknown_refs(reply)
+                        still = await self._unknown_refs(reply, text)
                         if still:
                             reply += f"\n\n_Note: I could not verify {', '.join(still)} on the board._"
                     if has_placeholder(reply):

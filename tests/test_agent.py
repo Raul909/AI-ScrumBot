@@ -96,6 +96,20 @@ async def test_unverifiable_items_are_flagged(demo_app) -> None:
     assert "could not verify SB-404" in reply
 
 
+async def test_keys_the_user_named_are_not_treated_as_invented(demo_app) -> None:
+    llm = ScriptedLLM(script=[AIMessage(content="SB-999 is not on the board; did you mean SB-11?")])
+    reply = await _agent(demo_app, llm).ask("Tell me about SB-999")
+    assert reply == "SB-999 is not on the board; did you mean SB-11?"
+    assert len(llm.seen) == 1  # no grounding rewrite pass
+
+
+async def test_briefing_only_chases_people_who_deliver(demo_app) -> None:
+    llm = ScriptedLLM(script=[AIMessage(content="Morning.")])
+    await _agent(demo_app, llm).ask("hi")
+    line = next(ln for ln in llm.seen[0][0].content.splitlines() if "Today's standup" in ln)
+    assert "0/4 checked in" in line and "Priya Shah" not in line
+
+
 async def test_template_placeholders_are_rewritten(demo_app) -> None:
     llm = ScriptedLLM(script=[
         AIMessage(content="Hi [Your Name], SB-11 is blocked."),
