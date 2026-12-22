@@ -145,7 +145,7 @@ class ConversationService:
         if agent is None:
             return (
                 "AI conversation is not configured (set an LLM key such as ANTHROPIC_API_KEY or "
-                "OPENAI_API_KEY). Instant commands work now: `health`, `risks`, `actions`, `update`, `help`."
+                "OPENAI_API_KEY). Instant commands work now: `health`, `risks`, `standup`, `update`, `actions`, `help`."
             )
         return await agent.ask(text, msg.context())
 
