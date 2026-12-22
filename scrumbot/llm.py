@@ -109,11 +109,15 @@ def _build(provider: str, model: str, settings: Settings, common: Dict[str, Any]
     if provider == "openai":
         from langchain_openai import ChatOpenAI
 
+        responses = settings.openai_use_responses_api
+        if responses is None and settings.openai_base_url:
+            responses = False  # compatible servers implement /chat/completions, rarely /responses
         return ChatOpenAI(
             model=model,
             **common,
             **_maybe("api_key", settings.openai_api_key),
             **_maybe("base_url", settings.openai_base_url),
+            **_maybe("use_responses_api", responses),
         )
     if provider == "google":
         from langchain_google_genai import ChatGoogleGenerativeAI
@@ -131,6 +135,7 @@ def _build(provider: str, model: str, settings: Settings, common: Dict[str, Any]
         return ChatOpenAI(
             model=model,
             base_url="https://integrate.api.nvidia.com/v1",
+            use_responses_api=False,
             **common,
             **_maybe("api_key", settings.nvidia_api_key),
         )

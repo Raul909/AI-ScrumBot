@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     # --- LLM providers -------------------------------------------------------
     openai_api_key: Optional[str] = None
     openai_base_url: Optional[str] = None  # any OpenAI-compatible endpoint
+    # OpenAI's Responses API vs Chat Completions. Unset: Chat Completions whenever
+    # OPENAI_BASE_URL is set (all compatible servers speak it), else the library default.
+    openai_use_responses_api: Optional[bool] = None
     anthropic_api_key: Optional[str] = None
     google_api_key: Optional[str] = None
     nvidia_api_key: Optional[str] = None

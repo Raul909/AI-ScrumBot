@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from scrumbot.config import Settings
-from scrumbot.llm import resolve_model
+from scrumbot.llm import get_llm, resolve_model
 from scrumbot.team import load_team_profile
 
 
@@ -58,6 +58,22 @@ def test_auto_picks_configured_provider(monkeypatch) -> None:
     assert resolve_model("auto", Settings(_env_file=None))[0] == "openai"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     assert resolve_model("auto", Settings(_env_file=None))[0] == "anthropic"
+
+
+@pytest.mark.parametrize(
+    ("base_url", "override", "expected"),
+    [
+        (None, None, True),  # real OpenAI: left to the library, which needs Responses for this model
+        ("http://localhost:1234/v1", None, False),  # compatible servers speak Chat Completions
+        ("http://proxy.internal/v1", True, True),  # explicit opt-in still wins
+    ],
+)
+def test_openai_compatible_endpoints_use_chat_completions(base_url, override, expected) -> None:
+    pytest.importorskip("langchain_openai")
+    settings = Settings(
+        _env_file=None, openai_api_key="sk-test", openai_base_url=base_url, openai_use_responses_api=override
+    )
+    assert get_llm("openai:gpt-5.6-sol", settings).use_responses_api is expected
 
 
 def test_unknown_model_raises() -> None:
