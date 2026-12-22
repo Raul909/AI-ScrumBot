@@ -1,305 +1,221 @@
 # ScrumBot
 
-**An AI Scrum Master that works inside the tools your team already uses.**
+**An AI Scrum Master for your team, right inside Slack, Teams, Discord or Telegram.**
+
+ScrumBot runs your daily standup, watches the sprint, warns you about problems
+early, and helps with planning and retros. It reads your real board (Jira,
+Linear, GitHub Issues, Azure Boards, or its own built-in one), so every answer
+is about your actual work.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
-![MCP](https://img.shields.io/badge/MCP-server%20%2B%20client-purple.svg)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-no%20telemetry-black.svg)
 
-ScrumBot runs your standups, watches sprint health, catches risks before they
-turn into surprises, and facilitates planning, refinement, reviews and
-retrospectives. Ask it about the work and it answers like a senior Scrum Master
-who has read every ticket.
+> **You:** what should we worry about this sprint?
+>
+> **ScrumBot:** Sprint 7 is at risk: 21% of the points are done and 43% of the time is gone.
+> Three things matter today:
+> 1. **SB-11** is blocked and sits on the Sprint Goal's critical path. Who owns the escalation?
+> 2. **Bob** has 4 items in progress against a limit of 3. Help him finish SB-9 before anything new starts.
+> 3. **SB-15** is high priority and nobody owns it. Give it a name at standup.
 
-It connects to **Jira, Linear, GitHub Issues or Azure Boards**, or uses its own
-built-in board. You can talk to it from **Slack, Microsoft Teams, Discord or
-Telegram**, from any app through its **REST API**, or from **Claude, Cursor and VS
-Code over MCP**. One deployment serves all of them, so no tool needs its own Scrum bot.
-
-```text
-you      > what should we worry about this sprint?
-ScrumBot > Sprint 7 is at risk: 21% of points done with 43% of the time gone, so on
-           this pace we land ~49% of the goal "Customers can pay with a saved card".
-           Three things will move the needle today:
-           1. SB-11 (3-D Secure) has been blocked 2 days on PSP sandbox credentials and
-              it's on the goal's critical path. Who owns the escalation? I'd make it a
-              named action today.
-           2. Bob has 4 items in flight against a WIP limit of 3. Help him land SB-9
-              (card vault, critical) before anything new starts; Chen's SB-12 is
-              also waiting on a reviewer.
-           3. SB-15 (PCI review) is high priority and unowned. It needs a name at standup.
-           If SB-11 isn't unblocked by Thursday, I'd ask Priya whether "retry failed
-           payments" (SB-14) can move to next sprint to protect the goal.
-```
+**Contents:** [What it does](#what-it-does) ·
+[Try it](#try-it-in-one-minute) ·
+[Set it up](#set-it-up-for-your-team) ·
+[Commands](#commands) ·
+[Works with](#works-with) ·
+[Safe by default](#safe-by-default) ·
+[FAQ](#faq)
 
 ---
 
-## Try it in 60 seconds
+## What it does
 
-No tracker or chat app needed. The demo loads a realistic sprint, with real
-problems in it, into the built-in board.
+**A normal day with ScrumBot** (every time is configurable):
+
+| When | ScrumBot... |
+| --- | --- |
+| 09:30 | asks the team for standup updates in your channel |
+| 10:45 | nudges only the people who haven't posted, with their open tickets |
+| 11:00 | posts the standup summary: progress, today's focus, blockers and who can help |
+| 16:00 | posts a risk check, but only when something new needs attention |
+| Any time | answers questions like *"what's blocking us?"* or *"who has capacity?"* |
+
+When you need it, it also runs **sprint planning**, **backlog refinement**,
+**sprint review** and **retrospective** prep, and can weigh a tough call with a
+four-viewpoint **decision council**.
+
+It **remembers** standups, decisions and action items, so *"what did we decide
+about the API freeze?"* has an answer. And it **coaches** like a senior Scrum
+Master: it protects the Sprint Goal, pushes the team to finish work before
+starting more, and leaves the *how* to the developers.
+
+## Try it in one minute
+
+You don't need an AI key, a tracker or a chat app. The demo loads a sample
+sprint that has real problems in it.
 
 ```bash
 git clone https://github.com/Raul909/AI-ScrumBot.git && cd AI-ScrumBot
-pip install -e ".[recommended]"        # Python 3.10+; or: uv pip install -e ".[recommended]"
-
-scrumbot init      # writes .env and config/team.yaml
-scrumbot demo      # loads a demo sprint and prints its health report
-export ANTHROPIC_API_KEY=...           # or OPENAI_API_KEY, GOOGLE_API_KEY, OLLAMA_BASE_URL
-scrumbot chat      # try: "standup", "what's at risk?", "plan the next sprint", "retro"
+python3 -m venv .venv && source .venv/bin/activate
+pip install -U pip && pip install ".[recommended]"
+scrumbot demo                      # prints the sprint health report
 ```
 
-`scrumbot demo` and `scrumbot health` need no AI key at all. The analytics are
-plain code:
+This needs Python 3.10 or newer (check with `python3 --version`). The Python
+that ships with macOS is 3.9, so install a newer one with `brew install python`
+or from [python.org](https://www.python.org/downloads/).
 
-```text
-**Demo team - Sprint 7**
-Goal: _Customers can pay with a saved card_
-Health: **47/100 (at risk)**
-Progress: 21% done (9/43 pts) with 43% of the time used, 8 day(s) left -> **at risk**
-Board: 2 to do | 4 in progress | 1 in review | 1 blocked | 3 done
+To chat with it, add any AI key:
 
-**What needs attention**
-- [HIGH] **1 blocked item(s)** - SB-11 (Bob)
-  -> Give every blocker an owner for unblocking today and escalate anything blocked for more than a day.
-- [MED] **Sprint is behind schedule** - 21% complete vs 43% of the time used, 8 day(s) left; on this pace ~49% will be done.
-  -> Re-check the Sprint Goal with the Product Owner now, agree what can be descoped, and swarm on the highest-value open items.
-- [MED] **WIP limit exceeded** - Bob Martin has 4 active (limit 3)
-- [MED] **1 item(s) in progress with no movement** - SB-10 idle 4d
-- [MED] **High-priority work has no owner** - SB-15 (high)
+```bash
+export ANTHROPIC_API_KEY=...       # or OPENAI_API_KEY, GOOGLE_API_KEY, OLLAMA_BASE_URL
+scrumbot chat                      # try: "standup", "what's at risk?", "plan the next sprint"
 ```
-
----
-
-## What it does for your team
-
-| You say | ScrumBot |
-| --- | --- |
-| `standup` | Synthesises today's updates, links blockers to board items, and names who hasn't checked in |
-| `update yesterday: API, today: UI, blockers: none` | Records your update (from any platform; it knows who you are) |
-| `health` / `risks` | Instant health score, progress vs time, forecast and risks, with no AI call |
-| *"what's blocking us?"* | Answers from live board data, with item keys you can click |
-| `plan` | Capacity from velocity x availability, a ready-first selection, and what needs refinement before it can be pulled in |
-| `refine` | Readiness check of the top of the backlog: vague titles, missing acceptance criteria, no estimate, too big, stale |
-| `review` / `retro` | Prepares from sprint data, facilitates, and turns outcomes into tracked action items |
-| `workload` / `flow` | WIP per person against your limit; cycle time, throughput, ageing work |
-| `decide pull SB-19 into this sprint?` | A four-seat council (Delivery, Risk, Product, Team) debates over the same facts; a chair issues one grounded ruling |
-| *"move SB-11 to done and assign SB-15 to Chen"* | Proposes the exact changes and runs them only when you confirm |
-
-It also acts on its own, in your timezone and on your workdays: a standup
-prompt, a follow-up that @mentions people who haven't posted (with their
-in-flight items), a standup digest, an afternoon risk check that posts only
-*new* risks, and optional planning, review and retro prep.
-
-## It thinks like a senior Scrum Master
-
-- **Grounded in real numbers.** Progress, forecast, WIP, cycle time, velocity
-  and 13 kinds of risk are computed deterministically. The model interprets and
-  coaches; it never does arithmetic or makes up data. If the board is down it
-  says so. It never reports "0 items".
-- **Sees what experienced Scrum Masters see:** behind-schedule sprints, blocked
-  and stale work, overdue items, WIP overload, review bottlenecks,
-  "starting but not finishing", unowned priority work, scope creep, a missing
-  Sprint Goal, unestimated work, idle capacity, and a sprint ending soon. Each
-  comes with evidence and a concrete next step.
-- **Knows your team.** Roster and roles, part-time capacity, everyone's handle
-  on each platform, working agreements, Definition of Done, custom workflow
-  statuses and timezone all come from one YAML file. It won't chase your Product
-  Owner for standups or count them as idle developers.
-- **Remembers.** Standups, decisions and action items (with overdue tracking)
-  persist, so "what did we decide about the API freeze?" has an answer. Optional
-  semantic recall covers past conversations.
-- **Coaches, not just reports.** It protects the Sprint Goal, says "stop
-  starting, start finishing", leaves the *how* to the Developers, and asks
-  powerful questions in retros rather than lecturing.
-- **Checks its own work.** Every item key in a reply is verified against the
-  board. Invented items trigger a self-correction, and anything still
-  unverifiable is flagged to you. A reply with a template placeholder like
-  `[Your Name]` is rewritten, proactive messages containing one are blocked, and
-  leaked tool output is stripped.
-
-## Safe to give it the keys
-
-| Control | How |
-| --- | --- |
-| **Autonomy** | `AUTONOMY=read_only` (advise only), `confirm` (default: changes run only after a human confirms in a later message in the same conversation) or `autonomous`. This is enforced in code, not in the prompt. |
-| **Cost** | `LLM_DAILY_TOKEN_BUDGET` caps spend; usage is metered per day (`GET /v1/usage`); instant commands keep working when the budget is spent. |
-| **Resilience** | Fallback model chain (`SCRUM_AGENT_FALLBACK_MODELS`), retries with backoff on tracker APIs, per-conversation ordering, and a friendly answer even when something fails. |
-| **Security** | REST API off until you set a token; every inbound webhook is verified (Slack signing secret with replay protection, Teams HMAC, Telegram secret token, GitHub/Linear signatures). |
-| **Privacy** | Self-hosted, no telemetry, data in one SQLite file. Run fully in-house with Ollama or any private OpenAI-compatible endpoint. |
-| **No spam** | Persisted dedupe for alerts and proactive messages; scheduled jobs record each run, so restarts never double-post. |
-
----
-
-## Works with your stack
-
-| Chat | Work tracking | AI models | Everything else |
-| --- | --- | --- | --- |
-| Slack (mentions, DMs, `/scrum`) | Jira Cloud | Anthropic Claude | REST API + OpenAPI docs |
-| Microsoft Teams | Linear | OpenAI | MCP server (Claude, Cursor, VS Code...) |
-| Discord (slash commands) | GitHub Issues | Google Gemini | MCP client: plug in any MCP server as a tool |
-| Telegram (no public URL needed) | Azure DevOps Boards | Azure OpenAI, AWS Bedrock | Tracker webhooks -> live board events in chat |
-| Google Chat, Mattermost, any incoming webhook | Your own API | Ollama (local), NVIDIA NIM | Zapier, n8n, Make, Power Automate |
-| Terminal (`scrumbot chat`) | Built-in board (SQLite) | Any OpenAI-compatible API (Groq, OpenRouter, vLLM...) | Docker image with healthcheck |
-
-Setup steps for each one are in the **[integrations guide](docs/integrations.md)**.
-
-## How it works
-
-```mermaid
-flowchart LR
-    A["Slack / Teams / Discord / Telegram<br/>REST / MCP / CLI / Scheduler"] --> B["ConversationService"]
-    B --> C["ScrumAgent (LangGraph)<br/>briefing + tools + grounding"]
-    C --> D["Board + deterministic analytics"]
-    C --> E["Team memory (SQLite)"]
-    C --> F["ActionGuard (autonomy)"]
-    C --> G["Decision council"]
-    D --> H["Jira / Linear / GitHub / Azure / custom / built-in"]
-```
-
-- **Ports and adapters.** Every tracker maps onto one neutral model (five
-  workflow states), and every chat platform is a thin transport over one
-  `ConversationService`. Adding either never touches the brain.
-- **A briefing every turn.** Before the model speaks it gets the time, the
-  speaker, a live board summary, today's standups, overdue actions, working
-  agreements and pending confirmations. Even a one-word question gets the
-  context a human Scrum Master would have.
-- **Shared everything.** All surfaces use one app instance: one board cache,
-  one memory, one guard. You run one process instead of a bot per tool.
-
-More detail is in [docs/architecture.md](docs/architecture.md).
-
----
 
 ## Set it up for your team
 
-**1. Install** the extras you need:
+**1. Create your config files**
 
 ```bash
-pip install -e ".[recommended]"   # Anthropic + OpenAI + Discord + MCP
-pip install -e ".[all]"           # every provider and capability
-# individual extras: anthropic, openai, google, ollama, bedrock, discord, mcp, memory, research, mongo
+scrumbot init          # creates .env and config/team.yaml, both with comments
 ```
 
-**2. Describe your team** in `config/team.yaml` (`scrumbot init` writes a commented template):
+**2. Fill them in**
 
-```yaml
-name: "Payments Team"
-methodology: scrum            # or kanban: works without sprints
-wip_limit_per_person: 3
-members:
-  - name: Alice Kim
-    role: Developer
-    handles: { slack: U012ABCDEF, jira: alice@acme.io, github: alicekim }
-  - name: Priya Shah
-    role: Product Owner
-    capacity: 0.5
-working_agreements: ["Finish before starting", "PRs reviewed within a day"]
-notify: [slack:C0123456789]   # where standups and alerts go
-schedule:
-  timezone: Europe/Berlin
-  standup_prompt: "09:30"
-  retro_prep: "fri@15:00"
-```
-
-**3. Connect your tracker and chat app(s)** in `.env`, for example:
+- `config/team.yaml` holds your team: names, roles, chat handles, timezone,
+  and the channel to post in.
+- `.env` holds your AI key, your tracker and your chat app. For example, Jira and Slack:
 
 ```env
 ANTHROPIC_API_KEY=...
-JIRA_BASE_URL=https://acme.atlassian.net
-JIRA_EMAIL=bot@acme.io
+JIRA_BASE_URL=https://yourcompany.atlassian.net
+JIRA_EMAIL=bot@yourcompany.com
 JIRA_API_TOKEN=...
 JIRA_PROJECT_KEY=PAY
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
 ```
 
-**4. Check and run:**
+Step-by-step guides:
+[Slack](docs/integrations.md#slack) ·
+[Teams](docs/integrations.md#microsoft-teams) ·
+[Discord](docs/integrations.md#discord) ·
+[Telegram](docs/integrations.md#telegram) ·
+[Jira](docs/integrations.md#jira-cloud) ·
+[Linear](docs/integrations.md#linear) ·
+[GitHub](docs/integrations.md#github-issues) ·
+[Azure Boards](docs/integrations.md#azure-devops-boards) ·
+[AI models](docs/integrations.md#ai-models)
 
-```text
-$ scrumbot doctor
-[ok]   Team profile: config/team.yaml
-[ok]   Team: Payments Team (6 members, tz Europe/Berlin)
-[ok]   Tracker: jira - 84 items, 3 sprints
-[ok]   Brain: anthropic:claude-sonnet-5-5 with 23 tools
-[ok]   Autonomy: confirm
-[ok]   Surfaces: Slack, REST API, Tracker webhooks
-[ok]   Scheduler: standup_prompt, standup_followup, standup_digest, health_check, retro_prep -> slack:C0123456789
-
-$ scrumbot run
-```
-
-## Deploy
-
-One container runs every surface: chat platforms, REST API, webhooks, scheduler
-and optionally MCP over HTTP.
+**3. Check it and start it**
 
 ```bash
-cp .env.example .env                              # keys and tokens
-cp config/team.example.yaml config/team.yaml      # your team, schedule, rules
-docker compose up -d                              # data persists in a volume
-docker compose run --rm scrumbot demo             # optional: load a sample sprint
+scrumbot doctor        # shows what's connected and what's missing
+scrumbot run           # starts everything you configured
 ```
 
-- Expose port `8080` (HTTPS through your load balancer or ingress) for Slack,
-  Teams, Telegram webhooks, the REST API and tracker webhooks. Discord and
-  Telegram polling need no inbound access.
-- `GET /health` is the liveness probe (also wired into the image's `HEALTHCHECK`).
-- Conversation memory is in-process by default; set `MONGO_DB_URL` to keep it
-  across restarts. Team memory (standups, decisions, actions) is always persisted.
-- Choose the image's integrations with `--build-arg EXTRAS="openai,mcp"`.
+<details>
+<summary><b>Run it with Docker instead</b></summary>
 
-## CLI
+```bash
+cp .env.example .env                              # then fill it in
+cp config/team.example.yaml config/team.yaml      # then fill it in
+docker compose up -d                              # data is kept in a volume
+docker compose run --rm scrumbot demo             # optional: load the sample sprint
+```
+
+Open port `8080` (over HTTPS) for Slack, Teams, Telegram webhooks and the REST
+API. Discord, and Telegram in polling mode, need no inbound access.
+`GET /health` is the health probe.
+</details>
+
+<details>
+<summary><b>All terminal commands</b></summary>
 
 | Command | What it does |
 | --- | --- |
-| `scrumbot init` | Scaffold `.env`, `config/team.yaml`, `config/mcp_servers.yaml` |
-| `scrumbot demo [--reset]` | Load a demo sprint into the built-in board |
+| `scrumbot init` | Create `.env`, `config/team.yaml` and `config/mcp_servers.yaml` |
+| `scrumbot demo [--reset]` | Load the sample sprint into the built-in board |
 | `scrumbot chat [--user NAME]` | Talk to ScrumBot in the terminal |
-| `scrumbot health` | Instant sprint health report (no AI) |
-| `scrumbot doctor` | Check configuration and connectivity |
-| `scrumbot run [--no-discord] [--no-gateway] [--no-scheduler] [--mcp]` | Start everything configured |
-| `scrumbot mcp [--transport stdio\|http\|sse]` | Serve ScrumBot over MCP |
+| `scrumbot health` | Sprint health report (no AI needed) |
+| `scrumbot doctor` | Check your configuration and connections |
+| `scrumbot run` | Start every chat app, the REST API and the schedule |
+| `scrumbot mcp` | Serve ScrumBot to AI tools over MCP |
+</details>
 
-The REST API is documented interactively at `/docs`. Key settings are listed in
-[`.env.example`](.env.example) and explained in the [integrations guide](docs/integrations.md).
+## Commands
 
-## Extend it
+Mention **@ScrumBot** in a channel or message it directly. Discord also has
+slash commands.
 
-- **New tracker:** implement `list_items()` (and optionally writes) on the
-  `Tracker` port. That's about 100 lines over the bundled resilient HTTP client.
-- **New chat platform:** turn its events into `IncomingMessage` and call
-  `app.conversation.handle()`.
-- **New brain tools:** add a function in `scrumbot/brain/tools.py`, or connect
-  any MCP server in `config/mcp_servers.yaml` with no code.
+| Say | What happens |
+| --- | --- |
+| `standup` | Summary of today's updates, blockers and who hasn't checked in |
+| `update yesterday: API, today: UI, blockers: none` | Saves your standup update |
+| `health` or `risks` | Instant sprint health check (works without AI) |
+| `plan` | Suggests what fits into the next sprint and what needs work first |
+| `refine` | Finds backlog items that aren't ready: unclear, too big, no estimate |
+| `review` or `retro` | Prepares the sprint review or the retrospective from real data |
+| `workload` or `flow` | Who is overloaded, and how fast work moves |
+| `decide <question>` | Four viewpoints debate, then you get one clear recommendation |
+| anything else | Just ask: *"what's blocking us?"*, *"move SB-11 to done"* |
 
-Walkthroughs are in [docs/architecture.md](docs/architecture.md#extending-scrumbot).
+## Works with
 
-## Upgrading from v3
+| | |
+| --- | --- |
+| **Chat** | Slack, Microsoft Teams, Discord, Telegram, the terminal. Alerts can also go to Google Chat, Mattermost or any webhook |
+| **Trackers** | Jira, Linear, GitHub Issues, Azure DevOps Boards, your own API, or the built-in board |
+| **AI models** | Claude, OpenAI, Gemini, Azure OpenAI, AWS Bedrock, NVIDIA NIM, Ollama (local), any OpenAI-compatible API |
+| **Other apps** | REST API for Zapier, n8n, Make and Power Automate. MCP for Claude Desktop, Cursor and VS Code |
 
-- `python main.py --mode discord|mcp|both` still works (it maps to `scrumbot run`
-  and `scrumbot mcp`).
-- `DISCORD_TOKEN`, `NOTIFY_CHANNEL_ID`, `STANDUP_CHANNEL_ID`, `DEVOPS_*`,
-  `BOT_API_KEY`, `WEBHOOK_SECRET`/`WEBHOOK_PORT` and `/webhooks/devops` are all
-  still honoured.
-- The custom DevOps API is used when `DEVOPS_API_URL` is set. v3 defaulted to
-  `http://localhost:8000/api`, so set it explicitly if you relied on that default.
-- The model now defaults to `auto` (the first provider with a key). Set
-  `SCRUM_AGENT_MODEL` to pin one.
+## Safe by default
 
-## Development
+- **It asks before changing anything.** When the bot wants to change a ticket,
+  a person has to confirm in their next message. You can also make it
+  read-only (`AUTONOMY=read_only`) or let it act freely (`AUTONOMY=autonomous`).
+- **It doesn't make things up.** Progress, forecasts and risks are calculated
+  by code, not guessed by the AI. Every ticket number in a reply is checked
+  against your board.
+- **Your data stays with you.** It's self-hosted, sends no telemetry and keeps
+  everything in one SQLite file. Use Ollama to run fully offline.
+- **Costs stay capped.** `LLM_DAILY_TOKEN_BUDGET` sets a daily limit. Instant
+  commands keep working after the limit is reached.
+- **It's locked down.** The REST API stays off until you set a token, and every
+  incoming webhook's signature is checked.
 
-```bash
-uv venv && uv pip install -e ".[dev,anthropic,openai,discord,mcp]"
-pytest          # offline: trackers, platforms and the LLM are all simulated
-ruff check .
-```
+## FAQ
 
-The suite covers the analytics, every tracker adapter against recorded API
-shapes, every platform's signature checks, the agent loop with a scripted model
-(tool use, grounding, two-turn confirmations, budgets), the council, the
-scheduler, the MCP server and client, and the CLI.
+**Do I need an AI key?**
+Not to start. `demo`, `health`, `risks`, `standup` and `update` work without
+one. Conversation and ceremonies like `plan` and `retro` need one.
+
+**Which AI model should I use?**
+Any model that supports tool calling works. With `SCRUM_AGENT_MODEL=auto` (the
+default), ScrumBot uses the first key it finds: Anthropic, then OpenAI, then
+Google.
+
+**Will it nag our Product Owner about standups?**
+No. Product Owners, Scrum Masters and managers aren't chased for standups or
+counted as spare capacity.
+
+**We use Kanban, not sprints.**
+That works. With no active sprint, health and flow cover your open work and
+the last two weeks of finished items. Set `methodology: kanban` in
+`config/team.yaml` so the AI coaches in Kanban terms.
+
+**Can one ScrumBot serve several teams?**
+Run one ScrumBot per team. Each gets its own `config/team.yaml` and database.
+
+**Upgrading from v3?**
+Your old settings still work. See [docs/upgrading.md](docs/upgrading.md).
+
+## Learn more
+
+- [Integrations guide](docs/integrations.md): set up every chat app, tracker, AI model, the REST API and MCP
+- [How it works](docs/architecture.md): the design and how to extend it
+- [Contributing](CONTRIBUTING.md): run the tests and add a tracker or chat platform
 
 ## License
 
