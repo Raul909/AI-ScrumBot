@@ -1,0 +1,62 @@
+# How your team works. ScrumBot reads this at startup.
+# ${VAR} values are read from the environment, so secrets stay out of git.
+
+name: "Platform Team"
+methodology: scrum            # scrum | kanban
+sprint_length_days: 14
+wip_limit_per_person: 3
+stale_after_days: 3           # in-progress items idle this long get flagged
+large_item_points: 8          # bigger items should be split
+focus_factor: 0.8
+
+working_agreements:
+  - "We finish work before starting new work"
+  - "Pull requests are reviewed within one working day"
+
+definition_of_done:
+  - "Code reviewed and merged"
+  - "Tests pass in CI"
+  - "Acceptance criteria verified"
+
+# Who is on the team and who they are on each platform. Used to know who is
+# talking, to mention people, to assign work and to track standups.
+members:
+  - name: Alice Kim
+    role: Developer
+    handles: { slack: U012ABCDEF, discord: "123456789012345678", jira: alice@example.com, github: alicekim }
+  - name: Bob Martin
+    role: Developer
+    handles: { slack: U034GHIJKL, github: bobm }
+  - name: Chen Wei
+    role: Developer
+    handles: { slack: U045STUVWX }
+  - name: Dana Lopez
+    role: QA Engineer
+    handles: { telegram: danalopez }
+  - name: Priya Shah
+    role: Product Owner        # POs aren't counted as idle capacity or missing standups
+    handles: { slack: U056MNOPQR }
+    capacity: 0.5              # half-time this sprint
+
+# Custom workflow statuses -> todo | in_progress | in_review | blocked | done
+status_map:
+  "Ready for QA": in_review
+  "Waiting on Customer": blocked
+
+# Where proactive messages go (standup prompts, digests, risk alerts):
+#   slack:<channel id> | discord:<channel id> | telegram:<chat id> | teams
+#   webhook:<incoming webhook URL> (Slack, Discord, Teams, Google Chat, Mattermost...)
+notify:
+  # - slack:C0123456789
+  # - webhook:${GOOGLE_CHAT_WEBHOOK_URL}
+
+schedule:
+  timezone: "America/New_York"
+  workdays: [mon, tue, wed, thu, fri]
+  standup_prompt: "09:30"
+  standup_followup: "10:45"
+  standup_digest: "11:00"
+  health_check: "16:00"
+  planning_prep: "mon@09:00"
+  review_prep: null           # e.g. "fri@14:00"
+  retro_prep: null            # e.g. "fri@15:30"

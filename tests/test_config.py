@@ -1,22 +1,103 @@
-"""Tests for the Settings backbone."""
+"""Settings, team profile and LLM routing."""
 from __future__ import annotations
 
+import pytest
+
 from scrumbot.config import Settings
+from scrumbot.llm import resolve_model
+from scrumbot.team import load_team_profile
 
 
 def test_defaults() -> None:
     settings = Settings(_env_file=None)
-    assert settings.scrum_agent_model == "gemini-1.5-pro"
-    assert settings.embedding_provider == "fastembed"
-    assert settings.queue_workers == 3
+    assert settings.scrum_agent_model == "auto"
+    assert settings.autonomy == "confirm"
     assert settings.mcp_transport == "stdio"
+    assert settings.resolved_tracker() == "local"
 
 
-def test_env_overrides(monkeypatch) -> None:
-    monkeypatch.setenv("SCRUM_AGENT_MODEL", "gpt-4o")
-    monkeypatch.setenv("QUEUE_WORKERS", "7")
-    monkeypatch.setenv("EMBEDDING_PROVIDER", "openai")
+def test_legacy_env_names_still_work(monkeypatch) -> None:
+    monkeypatch.setenv("WEBHOOK_PORT", "9999")
+    monkeypatch.setenv("DEVOPS_API_URL", "https://api.example.com/api")
+    monkeypatch.setenv("BOT_API_KEY", "k")
     settings = Settings(_env_file=None)
-    assert settings.scrum_agent_model == "gpt-4o"
-    assert settings.queue_workers == 7
-    assert settings.embedding_provider == "openai"
+    assert settings.gateway_port == 9999
+    assert settings.resolved_tracker() == "devops"
+
+
+def test_tracker_auto_detection(monkeypatch) -> None:
+    monkeypatch.setenv("LINEAR_API_KEY", "lin_api_x")
+    assert Settings(_env_file=None).resolved_tracker() == "local"  # incomplete config is ignored
+    monkeypatch.setenv("LINEAR_TEAM_KEY", "ENG")
+    assert Settings(_env_file=None).resolved_tracker() == "linear"
+    monkeypatch.setenv("TRACKER", "local")
+    assert Settings(_env_file=None).resolved_tracker() == "local"
+
+
+@pytest.mark.parametrize(
+    ("spec", "expected"),
+    [
+        ("anthropic:claude-sonnet-5-5", ("anthropic", "claude-sonnet-5-5")),
+        ("openai:gpt-5.6-sol", ("openai", "gpt-5.6-sol")),
+        ("ollama:llama3.1", ("ollama", "llama3.1")),
+        ("claude-sonnet-5-5", ("anthropic", "claude-sonnet-5-5")),  # v3-style bare names
+        ("gemini-flash-latest", ("google", "gemini-flash-latest")),
+        ("gpt-4o", ("openai", "gpt-4o")),
+        ("us.anthropic.claude-sonnet-5-5-v1:0", ("bedrock", "us.anthropic.claude-sonnet-5-5-v1:0")),
+        ("meta/llama-3.1-70b-instruct", ("nvidia", "meta/llama-3.1-70b-instruct")),
+    ],
+)
+def test_resolve_model(spec, expected) -> None:
+    assert resolve_model(spec, Settings(_env_file=None)) == expected
+
+
+def test_auto_picks_configured_provider(monkeypatch) -> None:
+    with pytest.raises(RuntimeError, match="No LLM configured"):
+        resolve_model("auto", Settings(_env_file=None))
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    assert resolve_model("auto", Settings(_env_file=None))[0] == "openai"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    assert resolve_model("auto", Settings(_env_file=None))[0] == "anthropic"
+
+
+def test_unknown_model_raises() -> None:
+    with pytest.raises(ValueError):
+        resolve_model("mystery-model-9000", Settings(_env_file=None))
+
+
+def test_team_profile_yaml(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("CHAT_HOOK", "https://hooks.example.com/abc")
+    path = tmp_path / "team.yaml"
+    path.write_text(
+        """
+name: Payments
+wip_limit_per_person: 2
+members:
+  - name: Alice Kim
+    handles: { slack: UALICE }
+  - name: Priya Shah
+    role: Product Owner
+status_map:
+  "Ready for QA": in_review
+notify:
+  - webhook:${CHAT_HOOK}
+schedule:
+  timezone: Europe/Berlin
+  standup_prompt: "09:00"
+working_agreements:
+""",
+        encoding="utf-8",
+    )
+    team = load_team_profile(str(path))
+    assert team.name == "Payments" and team.wip_limit_per_person == 2
+    assert team.notify == ["webhook:https://hooks.example.com/abc"]
+    assert team.resolve_speaker("slack", "UALICE", "whoever").name == "Alice Kim"
+    assert team.canonical_name("alice") == "Alice Kim"
+    assert team.find_member("Priya").delivers is False
+    assert team.schedule.timezone == "Europe/Berlin"
+    assert team.working_agreements == []  # empty YAML key is treated as unset
+
+
+def test_missing_team_profile_uses_defaults(tmp_path) -> None:
+    team = load_team_profile(str(tmp_path / "nope.yaml"))
+    assert team.members == [] and team.sprint_length_days == 14

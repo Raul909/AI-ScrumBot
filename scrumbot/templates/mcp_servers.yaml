@@ -1,0 +1,21 @@
+# Give the Scrum Master more tools by connecting any MCP server.
+# Same "mcpServers" format as Claude Desktop / Cursor, so you can paste configs.
+# Every enabled server's tools become available to the brain. Needs scrumbot[mcp].
+
+mcpServers:
+  github:
+    enabled: false
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-github"]
+    env:
+      GITHUB_PERSONAL_ACCESS_TOKEN: "${GITHUB_TOKEN}"
+
+  notion:
+    enabled: false
+    url: "https://mcp.notion.com/mcp"
+
+  # internal_docs:
+  #   enabled: true
+  #   url: "https://mcp.internal.example.com/mcp"
+  #   headers:
+  #     Authorization: "Bearer ${INTERNAL_MCP_TOKEN}"

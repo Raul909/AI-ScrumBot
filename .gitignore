@@ -18,6 +18,11 @@ env/
 resources/
 chroma_db/
 *.sqlite3
+*.db
+
+# Local team config (may contain handles/emails); the .example files are committed
+config/team.yaml
+config/mcp_servers.yaml
 
 # Tooling caches
 .pytest_cache/
