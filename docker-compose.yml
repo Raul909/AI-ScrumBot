@@ -1,12 +1,15 @@
-# docker compose up -d   (after `scrumbot init`, or copy .env.example -> .env and
-# config/team.example.yaml -> config/team.yaml)
+# cp .env.example .env && cp config/team.example.yaml config/team.yaml   (then edit both)
+# docker compose up -d
+# docker compose run --rm scrumbot demo    # optional: load a sample sprint to explore
 services:
   scrumbot:
     build:
       context: .
       args:
         EXTRAS: "anthropic,openai,discord,mcp"
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false     # starts without it; add keys and tokens there
     ports:
       - "8080:8080"
     volumes:

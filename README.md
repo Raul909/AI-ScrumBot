@@ -236,7 +236,10 @@ One container runs every surface: chat platforms, REST API, webhooks, scheduler
 and optionally MCP over HTTP.
 
 ```bash
-docker compose up -d        # uses .env and ./config; data persists in a volume
+cp .env.example .env                              # keys and tokens
+cp config/team.example.yaml config/team.yaml      # your team, schedule, rules
+docker compose up -d                              # data persists in a volume
+docker compose run --rm scrumbot demo             # optional: load a sample sprint
 ```
 
 - Expose port `8080` (HTTPS through your load balancer or ingress) for Slack,
