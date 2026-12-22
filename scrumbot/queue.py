@@ -20,7 +20,7 @@ class RequestQueue:
     """A fixed pool of asyncio workers draining a shared queue."""
 
     def __init__(self, num_workers: int = 3) -> None:
-        self.queue: "asyncio.Queue[_QueueItem]" = asyncio.Queue()
+        self.queue: asyncio.Queue[_QueueItem] = asyncio.Queue()
         self.num_workers = max(1, num_workers)
         self._workers: List[asyncio.Task] = []
 
