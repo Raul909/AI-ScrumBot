@@ -1,0 +1,18 @@
+# docker compose up -d   (after `scrumbot init`, or copy .env.example -> .env and
+# config/team.example.yaml -> config/team.yaml)
+services:
+  scrumbot:
+    build:
+      context: .
+      args:
+        EXTRAS: "anthropic,openai,discord,mcp"
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config:/app/config:ro
+      - scrumbot-data:/app/resources
+    restart: unless-stopped
+
+volumes:
+  scrumbot-data:
